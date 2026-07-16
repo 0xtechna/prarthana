@@ -38,11 +38,7 @@ export default function TodayScreen({ practice, onStartMorning, onOpenPrayer }: 
         <div className="eyebrow" style={{ marginBottom: 8 }}>
           Prarthana
         </div>
-        <h1 className="h1">
-          {greeting()}
-          <br />
-          <span style={{ color: 'var(--gold-bright)' }}>after your shower</span>
-        </h1>
+        <h1 className="h1">{greeting()}</h1>
         <p className="body" style={{ marginTop: 10 }}>
           {dateLabel()} · A calm Telugu & Kannada morning rhythm, in English.
         </p>
