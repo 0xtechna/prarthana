@@ -1,52 +1,104 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
-const STORAGE_KEY = 'prarthana-practice-v1'
+const STORAGE_KEY = 'prarthana-practice-v2'
+const LEGACY_STORAGE_KEY = 'prarthana-practice-v1'
 
-export interface PracticeState {
-  /** ISO date strings YYYY-MM-DD when morning sequence completed */
-  completedDays: string[]
-  favorites: string[]
-  lastCompletedAt: string | null
-  /** Total individual prayer recitations */
-  totalRecitations: number
+export type ScriptPreference = 'telugu' | 'roman'
+export type ReadingMode = 'guided' | 'full'
+
+export interface ReadingPreferences {
+  script: ScriptPreference
+  mode: ReadingMode
+  fontScale: number
 }
 
-function todayKey(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export interface MorningProgress {
+  step: number
+  updatedAt: string
+}
+
+export interface PracticeState {
+  version: 2
+  completedDays: string[]
+  favorites: string[]
+  recentPrayerIds: string[]
+  lastCompletedAt: string | null
+  totalRecitations: number
+  morningProgress: MorningProgress | null
+  preferences: ReadingPreferences
+}
+
+const DEFAULT_STATE: PracticeState = {
+  version: 2,
+  completedDays: [],
+  favorites: [],
+  recentPrayerIds: [],
+  lastCompletedAt: null,
+  totalRecitations: 0,
+  morningProgress: null,
+  preferences: {
+    script: 'telugu',
+    mode: 'guided',
+    fontScale: 1,
+  },
+}
+
+export function localDateKey(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function sanitizeStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((item): item is string => typeof item === 'string'))]
 }
 
 function load(): PracticeState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) {
-      return { completedDays: [], favorites: [], lastCompletedAt: null, totalRecitations: 0 }
-    }
-    const parsed = JSON.parse(raw) as PracticeState
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (!raw) return DEFAULT_STATE
+    const parsed = JSON.parse(raw) as Partial<PracticeState>
+    const preferences = parsed.preferences ?? DEFAULT_STATE.preferences
     return {
-      completedDays: parsed.completedDays ?? [],
-      favorites: parsed.favorites ?? [],
-      lastCompletedAt: parsed.lastCompletedAt ?? null,
-      totalRecitations: parsed.totalRecitations ?? 0,
+      version: 2,
+      completedDays: sanitizeStringArray(parsed.completedDays),
+      favorites: sanitizeStringArray(parsed.favorites),
+      recentPrayerIds: sanitizeStringArray(parsed.recentPrayerIds).slice(0, 8),
+      lastCompletedAt: typeof parsed.lastCompletedAt === 'string' ? parsed.lastCompletedAt : null,
+      totalRecitations:
+        typeof parsed.totalRecitations === 'number' && parsed.totalRecitations >= 0
+          ? Math.floor(parsed.totalRecitations)
+          : 0,
+      morningProgress:
+        parsed.morningProgress && typeof parsed.morningProgress.step === 'number'
+          ? {
+              step: Math.max(0, Math.floor(parsed.morningProgress.step)),
+              updatedAt:
+                typeof parsed.morningProgress.updatedAt === 'string'
+                  ? parsed.morningProgress.updatedAt
+                  : new Date().toISOString(),
+            }
+          : null,
+      preferences: {
+        script: preferences.script === 'roman' ? 'roman' : 'telugu',
+        mode: preferences.mode === 'full' ? 'full' : 'guided',
+        fontScale:
+          typeof preferences.fontScale === 'number'
+            ? Math.min(1.35, Math.max(0.9, preferences.fontScale))
+            : 1,
+      },
     }
   } catch {
-    return { completedDays: [], favorites: [], lastCompletedAt: null, totalRecitations: 0 }
+    return DEFAULT_STATE
   }
 }
 
-function computeStreak(days: string[]): number {
+export function computeStreak(days: string[], now = new Date()): number {
   if (days.length === 0) return 0
   const set = new Set(days)
   let streak = 0
-  const cursor = new Date()
-  // If not done today, start from yesterday
-  const key = todayKey()
-  if (!set.has(key)) {
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  while (true) {
-    const k = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`
-    if (!set.has(k)) break
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  if (!set.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1)
+  while (set.has(localDateKey(cursor))) {
     streak += 1
     cursor.setDate(cursor.getDate() - 1)
   }
@@ -57,42 +109,57 @@ export function usePractice() {
   const [state, setState] = useState<PracticeState>(() => load())
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    } catch {
+      // Private browsing or a full device can make storage unavailable.
+    }
   }, [state])
 
-  const isTodayComplete = state.completedDays.includes(todayKey())
-  const streak = computeStreak(state.completedDays)
+  const todayKey = localDateKey()
+  const isTodayComplete = state.completedDays.includes(todayKey)
+  const streak = useMemo(() => computeStreak(state.completedDays), [state.completedDays])
 
   const completeMorning = useCallback(() => {
-    const key = todayKey()
-    setState((prev) => {
-      if (prev.completedDays.includes(key)) {
-        return {
-          ...prev,
-          lastCompletedAt: new Date().toISOString(),
-        }
-      }
-      return {
-        ...prev,
-        completedDays: [...prev.completedDays, key],
-        lastCompletedAt: new Date().toISOString(),
-      }
-    })
+    const key = localDateKey()
+    setState((previous) => ({
+      ...previous,
+      completedDays: previous.completedDays.includes(key)
+        ? previous.completedDays
+        : [...previous.completedDays, key],
+      lastCompletedAt: new Date().toISOString(),
+      morningProgress: null,
+    }))
   }, [])
 
-  const recordRecitation = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      totalRecitations: prev.totalRecitations + 1,
+  const recordRecitation = useCallback((id?: string) => {
+    setState((previous) => ({
+      ...previous,
+      totalRecitations: previous.totalRecitations + 1,
+      recentPrayerIds: id
+        ? [id, ...previous.recentPrayerIds.filter((prayerId) => prayerId !== id)].slice(0, 8)
+        : previous.recentPrayerIds,
+    }))
+  }, [])
+
+  const recordOpenedPrayer = useCallback((id: string) => {
+    setState((previous) => ({
+      ...previous,
+      recentPrayerIds: [id, ...previous.recentPrayerIds.filter((prayerId) => prayerId !== id)].slice(
+        0,
+        8,
+      ),
     }))
   }, [])
 
   const toggleFavorite = useCallback((id: string) => {
-    setState((prev) => {
-      const has = prev.favorites.includes(id)
+    setState((previous) => {
+      const has = previous.favorites.includes(id)
       return {
-        ...prev,
-        favorites: has ? prev.favorites.filter((f) => f !== id) : [...prev.favorites, id],
+        ...previous,
+        favorites: has
+          ? previous.favorites.filter((favorite) => favorite !== id)
+          : [id, ...previous.favorites],
       }
     })
   }, [])
@@ -102,15 +169,44 @@ export function usePractice() {
     [state.favorites],
   )
 
+  const setMorningProgress = useCallback((step: number) => {
+    setState((previous) => ({
+      ...previous,
+      morningProgress: { step: Math.max(0, Math.floor(step)), updatedAt: new Date().toISOString() },
+    }))
+  }, [])
+
+  const clearMorningProgress = useCallback(() => {
+    setState((previous) => ({ ...previous, morningProgress: null }))
+  }, [])
+
+  const updatePreferences = useCallback((patch: Partial<ReadingPreferences>) => {
+    setState((previous) => ({
+      ...previous,
+      preferences: {
+        ...previous.preferences,
+        ...patch,
+        fontScale:
+          patch.fontScale == null
+            ? previous.preferences.fontScale
+            : Math.min(1.35, Math.max(0.9, patch.fontScale)),
+      },
+    }))
+  }, [])
+
   return {
     state,
     streak,
     isTodayComplete,
     completeMorning,
     recordRecitation,
+    recordOpenedPrayer,
     toggleFavorite,
     isFavorite,
-    todayKey: todayKey(),
+    setMorningProgress,
+    clearMorningProgress,
+    updatePreferences,
+    todayKey,
   }
 }
 

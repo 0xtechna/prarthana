@@ -1,3 +1,5 @@
+import { expandedPrayers } from './expandedPrayers'
+
 export type PrayerCategory =
   | 'morning'
   | 'daily'
@@ -8,6 +10,40 @@ export type PrayerCategory =
   | 'evening'
   | 'closing'
 
+export type PrayerKind = 'Mantra' | 'Shloka' | 'Stotram' | 'Chant' | 'Reflection'
+
+export type DeityId =
+  | 'ganesha'
+  | 'shiva'
+  | 'vishnu'
+  | 'venkateswara'
+  | 'narasimha'
+  | 'lakshmi'
+  | 'durga'
+  | 'lalitha'
+  | 'saraswati'
+  | 'hanuman'
+  | 'rama'
+  | 'krishna'
+  | 'subrahmanya'
+  | 'surya'
+  | 'ayyappa'
+  | 'sai'
+  | 'guru'
+  | 'dattatreya'
+  | 'navagraha'
+  | 'tulasi'
+  | 'universal'
+
+export interface Deity {
+  id: DeityId
+  name: string
+  telugu: string
+  symbol: string
+  accent: string
+  soft: string
+}
+
 export interface Prayer {
   id: string
   title: string
@@ -15,12 +51,21 @@ export interface Prayer {
   category: PrayerCategory
   /** Sanskrit / traditional lines in roman script */
   lines: string[]
+  /** Traditional text in Telugu script, aligned with `lines` when available */
+  teluguLines?: string[]
+  teluguTitle?: string
   /** Plain English meaning — easy for daily reflection */
   meaning: string
   /** Short why-this-matters blurb */
   why: string
   benefits: string[]
   source?: string
+  kind?: PrayerKind
+  deityId?: DeityId
+  occasion?: string
+  featured?: boolean
+  /** JavaScript weekdays: Sunday = 0 */
+  weekday?: number[]
   /** Minutes to recite calmly */
   minutes: number
   /** Featured in the after-shower morning sequence */
@@ -28,34 +73,67 @@ export interface Prayer {
   tags: string[]
 }
 
+export const DEITIES: Deity[] = [
+  { id: 'ganesha', name: 'Ganesha', telugu: 'వినాయకుడు', symbol: 'గం', accent: '#F2A65A', soft: 'rgba(242,166,90,.16)' },
+  { id: 'venkateswara', name: 'Venkateswara', telugu: 'వేంకటేశ్వరుడు', symbol: 'గో', accent: '#F4C95D', soft: 'rgba(244,201,93,.16)' },
+  { id: 'shiva', name: 'Shiva', telugu: 'శివుడు', symbol: 'శి', accent: '#8EB8E5', soft: 'rgba(142,184,229,.16)' },
+  { id: 'durga', name: 'Durga', telugu: 'దుర్గ', symbol: 'దు', accent: '#EE6C7A', soft: 'rgba(238,108,122,.16)' },
+  { id: 'lakshmi', name: 'Lakshmi', telugu: 'లక్ష్మి', symbol: 'శ్రీ', accent: '#EFA6C6', soft: 'rgba(239,166,198,.16)' },
+  { id: 'hanuman', name: 'Hanuman', telugu: 'హనుమాన్', symbol: 'రా', accent: '#F08A5D', soft: 'rgba(240,138,93,.16)' },
+  { id: 'rama', name: 'Rama', telugu: 'శ్రీరాముడు', symbol: 'రా', accent: '#7CC6A6', soft: 'rgba(124,198,166,.16)' },
+  { id: 'krishna', name: 'Krishna', telugu: 'కృష్ణుడు', symbol: 'కృ', accent: '#7A9DE8', soft: 'rgba(122,157,232,.16)' },
+  { id: 'saraswati', name: 'Saraswati', telugu: 'సరస్వతి', symbol: 'ఐం', accent: '#D9D4F0', soft: 'rgba(217,212,240,.14)' },
+  { id: 'subrahmanya', name: 'Subrahmanya', telugu: 'సుబ్రహ్మణ్యుడు', symbol: 'స', accent: '#F0B67F', soft: 'rgba(240,182,127,.16)' },
+  { id: 'surya', name: 'Surya', telugu: 'సూర్యుడు', symbol: 'సూ', accent: '#F6C85F', soft: 'rgba(246,200,95,.16)' },
+  { id: 'vishnu', name: 'Vishnu', telugu: 'విష్ణువు', symbol: 'ఓం', accent: '#61B6C8', soft: 'rgba(97,182,200,.16)' },
+  { id: 'narasimha', name: 'Narasimha', telugu: 'నరసింహుడు', symbol: 'న', accent: '#D9824B', soft: 'rgba(217,130,75,.16)' },
+  { id: 'lalitha', name: 'Lalitha', telugu: 'లలితా దేవి', symbol: 'హ్రీం', accent: '#D781B5', soft: 'rgba(215,129,181,.16)' },
+  { id: 'ayyappa', name: 'Ayyappa', telugu: 'అయ్యప్ప', symbol: 'శ', accent: '#E2A95B', soft: 'rgba(226,169,91,.16)' },
+  { id: 'sai', name: 'Sai Baba', telugu: 'సాయిబాబా', symbol: 'సా', accent: '#C6A15B', soft: 'rgba(198,161,91,.16)' },
+  { id: 'guru', name: 'Guru', telugu: 'గురువు', symbol: 'గు', accent: '#B59BE0', soft: 'rgba(181,155,224,.16)' },
+  { id: 'dattatreya', name: 'Dattatreya', telugu: 'దత్తాత్రేయుడు', symbol: 'ద', accent: '#D2A05D', soft: 'rgba(210,160,93,.16)' },
+  { id: 'navagraha', name: 'Navagraha', telugu: 'నవగ్రహాలు', symbol: '✦', accent: '#A7A9C8', soft: 'rgba(167,169,200,.16)' },
+  { id: 'tulasi', name: 'Tulasi', telugu: 'తులసి', symbol: 'తు', accent: '#75B798', soft: 'rgba(117,183,152,.16)' },
+  { id: 'universal', name: 'Peace', telugu: 'శాంతి', symbol: 'ఓం', accent: '#C7B7E6', soft: 'rgba(199,183,230,.16)' },
+]
+
 export const CATEGORIES: { id: PrayerCategory | 'all'; label: string; emoji: string }[] = [
   { id: 'all', label: 'All', emoji: '✦' },
-  { id: 'morning', label: 'Morning', emoji: '☀' },
-  { id: 'daily', label: 'Daily', emoji: '🪷' },
-  { id: 'protection', label: 'Protection', emoji: '🛡' },
-  { id: 'healing', label: 'Healing', emoji: '💫' },
-  { id: 'devotional', label: 'Devotion', emoji: '🙏' },
-  { id: 'gratitude', label: 'Gratitude', emoji: '💛' },
-  { id: 'evening', label: 'Evening', emoji: '🌙' },
-  { id: 'closing', label: 'Closing', emoji: '🕊' },
+  { id: 'morning', label: 'Morning', emoji: '☼' },
+  { id: 'daily', label: 'Daily', emoji: 'ఓం' },
+  { id: 'protection', label: 'Protection', emoji: '◇' },
+  { id: 'healing', label: 'Healing', emoji: '✚' },
+  { id: 'devotional', label: 'Devotion', emoji: '♡' },
+  { id: 'gratitude', label: 'Gratitude', emoji: '◌' },
+  { id: 'evening', label: 'Evening', emoji: '◐' },
+  { id: 'closing', label: 'Closing', emoji: '·' },
 ]
 
 /**
  * Strong daily prayers for South Indian (Telugu / Kannada) household rhythm.
  * All content in English meanings; traditional mantras in clear roman script.
  */
-export const prayers: Prayer[] = [
+const basePrayers: Prayer[] = [
   // ── Morning sequence (after shower) ──────────────────────────
   {
     id: 'karagre',
     title: 'Morning Hands Prayer',
+    teluguTitle: 'కరదర్శనం',
     deity: 'Lakshmi · Saraswati · Govinda',
+    deityId: 'universal',
     category: 'morning',
+    kind: 'Shloka',
     lines: [
       'Karagre Vasate Lakshmi',
       'Karamadhye Saraswati',
       'Karamule Tu Govinda',
       'Prabhate Karadarshanam',
+    ],
+    teluguLines: [
+      'కరాగ్రే వసతే లక్ష్మీః',
+      'కరమధ్యే సరస్వతీ',
+      'కరమూలే తు గోవిందః',
+      'ప్రభాతే కరదర్శనం',
     ],
     meaning:
       'At the tips of the fingers dwells Lakshmi (prosperity). In the middle of the hand dwells Saraswati (wisdom). At the base of the hand dwells Govinda (the Divine). Looking at the hands each morning reminds us that every action today can carry blessing.',
@@ -64,18 +142,28 @@ export const prayers: Prayer[] = [
     source: 'Traditional morning prayer',
     minutes: 1,
     morningSequence: 1,
+    featured: true,
     tags: ['morning', 'hands', 'daily'],
   },
   {
     id: 'ganesha-vakratunda',
     title: 'Ganesha — Clear the Path',
+    teluguTitle: 'వక్రతుండ మహాకాయ',
     deity: 'Lord Ganesha',
+    deityId: 'ganesha',
     category: 'daily',
+    kind: 'Shloka',
     lines: [
       'Vakratunda Mahakaya',
       'Suryakoti Samaprabha',
       'Nirvighnam Kurume Deva',
       'Sarva Karyeshu Sarvada',
+    ],
+    teluguLines: [
+      'వక్రతుండ మహాకాయ',
+      'సూర్యకోటి సమప్రభ',
+      'నిర్విఘ్నం కురు మే దేవ',
+      'సర్వకార్యేషు సర్వదా',
     ],
     meaning:
       'O Lord with the curved trunk and mighty form, brilliant as a million suns — remove obstacles from all my sincere actions, always. Begin every important work by placing it at Ganesha’s feet.',
@@ -84,18 +172,29 @@ export const prayers: Prayer[] = [
     source: 'Traditional Ganesha shloka',
     minutes: 1,
     morningSequence: 2,
+    featured: true,
+    weekday: [3],
     tags: ['ganesha', 'morning', 'daily'],
   },
   {
     id: 'gayatri',
     title: 'Gayatri Mantra',
+    teluguTitle: 'గాయత్రీ మంత్రం',
     deity: 'Divine Savitur (Sun Light)',
+    deityId: 'surya',
     category: 'morning',
+    kind: 'Mantra',
     lines: [
-      'Om Bhur Bhuvah Svaha',
+      'Om Bhur Bhuvah Svah',
       'Tat Savitur Varenyam',
       'Bhargo Devasya Dhimahi',
       'Dhiyo Yo Nah Prachodayat',
+    ],
+    teluguLines: [
+      'ఓం భూర్భువః స్వః',
+      'తత్సవితుర్వరేణ్యం',
+      'భర్గో దేవస్య ధీమహి',
+      'ధియో యో నః ప్రచోదయాత్',
     ],
     meaning:
       'We meditate on the most excellent light of the divine Creator who pervades earth, sky, and heaven. May that radiant light awaken and guide our intellect toward what is true and right.',
@@ -104,19 +203,31 @@ export const prayers: Prayer[] = [
     source: 'Rigveda 3.62.10',
     minutes: 2,
     morningSequence: 3,
+    featured: true,
+    weekday: [0],
     tags: ['morning', 'sun', 'knowledge'],
   },
   {
     id: 'surya-namah',
     title: 'Surya — Light of the Day',
+    teluguTitle: 'సూర్య నమస్కారం',
     deity: 'Lord Surya',
+    deityId: 'surya',
     category: 'morning',
+    kind: 'Mantra',
     lines: [
       'Om Suryaya Namah',
       'Om Adityaya Namah',
       'Om Bhaskaraya Namah',
-      'May the rising sun fill my heart with gratitude and purpose.',
-      'Guide my thoughts, words, and actions this day.',
+      'Om Savitre Namah',
+      'Om Ravaye Namah',
+    ],
+    teluguLines: [
+      'ఓం సూర్యాయ నమః',
+      'ఓం ఆదిత్యాయ నమః',
+      'ఓం భాస్కరాయ నమః',
+      'ఓం సవిత్రే నమః',
+      'ఓం రవయే నమః',
     ],
     meaning:
       'A simple bow to the Sun — source of life, vitality, and consciousness. Aligns your inner light with the cosmic light and sets a clear intention for the hours ahead.',
@@ -124,18 +235,29 @@ export const prayers: Prayer[] = [
     benefits: ['Vitality', 'Gratitude', 'Daily intention'],
     minutes: 1,
     morningSequence: 4,
+    featured: true,
+    weekday: [0],
     tags: ['morning', 'sun', 'energy'],
   },
   {
     id: 'mrityunjaya',
     title: 'Maha Mrityunjaya',
+    teluguTitle: 'మహామృత్యుంజయ మంత్రం',
     deity: 'Lord Shiva',
+    deityId: 'shiva',
     category: 'healing',
+    kind: 'Mantra',
     lines: [
       'Om Tryambakam Yajamahe',
       'Sugandhim Pushtivardhanam',
       'Urvarukamiva Bandhanan',
       'Mrityor Mukshiya Maamritat',
+    ],
+    teluguLines: [
+      'ఓం త్ర్యంబకం యజామహే',
+      'సుగంధిం పుష్టివర్ధనం',
+      'ఉర్వారుకమివ బంధనాన్',
+      'మృత్యోర్ముక్షీయ మామృతాత్',
     ],
     meaning:
       'We worship the three-eyed Lord who is fragrant and nourishes all beings. As a ripe cucumber is freed from its vine, free us from bondage and grant us the nectar of immortality — health, courage, and release from fear.',
@@ -144,40 +266,66 @@ export const prayers: Prayer[] = [
     source: 'Rigveda 7.59.12',
     minutes: 2,
     morningSequence: 5,
+    featured: true,
+    weekday: [1],
     tags: ['shiva', 'healing', 'protection'],
   },
   {
     id: 'venkateswara',
     title: 'Venkateswara Blessing',
+    teluguTitle: 'వేంకటేశ్వర నామస్మరణ',
     deity: 'Lord Venkateswara (Balaji)',
+    deityId: 'venkateswara',
     category: 'devotional',
+    kind: 'Chant',
     lines: [
       'Om Namo Venkatesaya',
-      'Lord of the Seven Hills, protector of all who call upon You,',
-      'I place this day at Your lotus feet.',
-      'Grant me strength for honest work, peace in the home,',
-      'and devotion that never fades.',
+      'Srinivasa Govinda',
+      'Sri Venkatesa Govinda',
+      'Bhaktavatsala Govinda',
+      'Govinda Hari Govinda',
       'Govinda! Govinda! Govinda!',
+    ],
+    teluguLines: [
+      'ఓం నమో వేంకటేశాయ',
+      'శ్రీనివాసా గోవింద',
+      'శ్రీ వేంకటేశా గోవింద',
+      'భక్తవత్సల గోవింద',
+      'గోవిందా హరి గోవింద',
+      'గోవిందా! గోవిందా! గోవిందా!',
     ],
     meaning:
       'A warm morning offering to Lord Venkateswara of Tirumala — deeply loved across Telugu homes and beyond. It asks for protection, steady work, family peace, and lasting bhakti.',
-    why: 'The heart of many Telugu households. Perfect as a daily darshan prayer after bath, even from afar.',
+    why: 'The heart of many Telugu households—a simple namasmarana for daily darshan, even from afar.',
     benefits: ['Protection', 'Family peace', 'Devotion'],
     minutes: 2,
     morningSequence: 6,
+    source: 'Popular Venkateswara and Govinda namasmarana',
+    featured: true,
+    weekday: [6],
     tags: ['vishnu', 'venkateswara', 'telugu', 'devotion'],
   },
   {
     id: 'sarve-bhavantu',
     title: 'Prayer for All Beings',
+    teluguTitle: 'సర్వే భవంతు సుఖినః',
     deity: 'Universal Divine',
+    deityId: 'universal',
     category: 'closing',
+    kind: 'Shloka',
     lines: [
       'Sarve Bhavantu Sukhinah',
       'Sarve Santu Niramayah',
       'Sarve Bhadrani Pashyantu',
       'Ma Kashchid Duhkha Bhag Bhavet',
       'Om Shanti Shanti Shanti',
+    ],
+    teluguLines: [
+      'సర్వే భవంతు సుఖినః',
+      'సర్వే సంతు నిరామయాః',
+      'సర్వే భద్రాణి పశ్యంతు',
+      'మా కశ్చిద్ దుఃఖభాగ్భవేత్',
+      'ఓం శాంతిః శాంతిః శాంతిః',
     ],
     meaning:
       'May all be happy. May all be free from illness. May all see what is auspicious. May no one suffer. Peace, peace, peace — in body, mind, and spirit.',
@@ -186,6 +334,7 @@ export const prayers: Prayer[] = [
     source: 'Traditional universal prayer',
     minutes: 1,
     morningSequence: 7,
+    featured: true,
     tags: ['closing', 'peace', 'gratitude'],
   },
 
@@ -724,6 +873,41 @@ export const prayers: Prayer[] = [
   },
 ]
 
+export const prayers: Prayer[] = [...basePrayers, ...expandedPrayers]
+
+export function getDeityMeta(prayer: Prayer): Deity {
+  const explicit = prayer.deityId && DEITIES.find((deity) => deity.id === prayer.deityId)
+  if (explicit) return explicit
+  const tagged = DEITIES.find((deity) => prayer.tags.includes(deity.id))
+  return tagged ?? DEITIES[DEITIES.length - 1]
+}
+
+export function getPrayersByDeity(deityId: DeityId | 'all'): Prayer[] {
+  if (deityId === 'all') return prayers
+  return prayers.filter((prayer) => getDeityMeta(prayer).id === deityId)
+}
+
+export function getFeaturedPrayers(): Prayer[] {
+  return prayers.filter((prayer) => prayer.featured).slice(0, 12)
+}
+
+export function getWeekdayPrayers(day = new Date().getDay()): Prayer[] {
+  const dayMatches = prayers.filter((prayer) => prayer.weekday?.includes(day))
+  if (dayMatches.length) return dayMatches
+  const fallback: Record<number, DeityId[]> = {
+    0: ['surya'],
+    1: ['shiva'],
+    2: ['hanuman', 'subrahmanya'],
+    3: ['ganesha'],
+    4: ['guru', 'sai', 'vishnu'],
+    5: ['lakshmi', 'durga'],
+    6: ['venkateswara', 'navagraha', 'ayyappa'],
+  }
+  return prayers
+    .filter((prayer) => fallback[day]?.includes(getDeityMeta(prayer).id))
+    .slice(0, 6)
+}
+
 export function getMorningSequence(): Prayer[] {
   return prayers
     .filter((p) => p.morningSequence != null)
@@ -745,11 +929,35 @@ export function searchPrayers(query: string): Prayer[] {
   return prayers.filter(
     (p) =>
       p.title.toLowerCase().includes(q) ||
+      p.teluguTitle?.includes(q) ||
       p.deity.toLowerCase().includes(q) ||
       p.meaning.toLowerCase().includes(q) ||
       p.tags.some((t) => t.includes(q)) ||
-      p.lines.some((l) => l.toLowerCase().includes(q)),
+      p.lines.some((l) => l.toLowerCase().includes(q)) ||
+      p.teluguLines?.some((line) => line.includes(q)),
   )
 }
 
 export const MORNING_TOTAL_MINUTES = getMorningSequence().reduce((sum, p) => sum + p.minutes, 0)
+
+export function validatePrayerCatalog(): string[] {
+  const issues: string[] = []
+  const ids = new Set<string>()
+  const sequenceNumbers = new Set<number>()
+
+  for (const prayer of prayers) {
+    if (ids.has(prayer.id)) issues.push(`Duplicate prayer id: ${prayer.id}`)
+    ids.add(prayer.id)
+    if (!prayer.lines.length) issues.push(`Prayer has no lines: ${prayer.id}`)
+    if (prayer.teluguLines && prayer.teluguLines.length !== prayer.lines.length) {
+      issues.push(`Telugu/Roman verse count differs: ${prayer.id}`)
+    }
+    if (prayer.morningSequence != null) {
+      if (sequenceNumbers.has(prayer.morningSequence)) {
+        issues.push(`Duplicate morning sequence number: ${prayer.morningSequence}`)
+      }
+      sequenceNumbers.add(prayer.morningSequence)
+    }
+  }
+  return issues
+}

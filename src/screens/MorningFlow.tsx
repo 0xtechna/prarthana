@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { getMorningSequence } from '../data/prayers'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import DeitySeal from '../components/DeitySeal'
+import { getDeityMeta, getMorningSequence } from '../data/prayers'
 import type { PracticeApi } from '../hooks/usePractice'
 import ReciteScreen from './ReciteScreen'
 
@@ -14,14 +15,27 @@ type Phase = 'intro' | 'recite' | 'complete'
 
 export default function MorningFlow({ practice, onClose, onFinished }: MorningFlowProps) {
   const sequence = getMorningSequence()
+  const savedStep = Math.min(practice.state.morningProgress?.step ?? 0, sequence.length - 1)
   const [phase, setPhase] = useState<Phase>('intro')
-  const [step, setStep] = useState(0)
-
+  const [step, setStep] = useState(savedStep)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const reduceMotion = useReducedMotion()
   const prayer = sequence[step]
+  const totalMinutes = sequence.reduce((sum, item) => sum + item.minutes, 0)
+
+  const begin = (resume: boolean) => {
+    const nextStep = resume ? savedStep : 0
+    if (!resume) practice.clearMorningProgress()
+    setStep(nextStep)
+    practice.setMorningProgress(nextStep)
+    setPhase('recite')
+  }
 
   const handlePrayerComplete = () => {
     if (step < sequence.length - 1) {
-      setStep((s) => s + 1)
+      const nextStep = step + 1
+      setStep(nextStep)
+      practice.setMorningProgress(nextStep)
       return
     }
     practice.completeMorning()
@@ -29,174 +43,126 @@ export default function MorningFlow({ practice, onClose, onFinished }: MorningFl
   }
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 30,
-        background: 'var(--bg)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* soft ambient orbs */}
-      <div className="ambient" aria-hidden>
-        <motion.div
-          className="orb orb-1"
-          animate={{ opacity: [0.3, 0.55, 0.3], scale: [1, 1.1, 1] }}
-          transition={{ duration: 7, repeat: Infinity }}
-        />
-        <motion.div
-          className="orb orb-2"
-          animate={{ opacity: [0.25, 0.45, 0.25] }}
-          transition={{ duration: 9, repeat: Infinity }}
-        />
-      </div>
-
-      <AnimatePresence mode="wait">
+    <div className="ritual-shell" role="dialog" aria-modal="true" aria-label="Morning prayer practice">
+      <AnimatePresence mode="wait" initial={false}>
         {phase === 'intro' && (
           <motion.div
             key="intro"
-            className="page page-full stack-lg"
-            style={{ zIndex: 1 }}
-            initial={{ opacity: 0, y: 20 }}
+            className="page page-full ritual-intro"
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
           >
-            <div className="row-between">
-              <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-                ✕
+            <header className="row-between">
+              <button type="button" className="icon-btn" onClick={onClose} aria-label="Close morning practice">
+                <span aria-hidden="true">×</span>
               </button>
-              <span className="badge">After shower</span>
-            </div>
+              <span className="ritual-label"><span lang="te">ఉదయ ప్రార్థన</span> · Morning ritual</span>
+            </header>
 
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
-              <motion.div
-                className="lotus-mark"
-                style={{ fontSize: 48, textAlign: 'center' }}
-                animate={{ y: [0, -8, 0], filter: ['drop-shadow(0 0 12px rgba(232,168,32,0.3))', 'drop-shadow(0 0 24px rgba(255,215,0,0.55))', 'drop-shadow(0 0 12px rgba(232,168,32,0.3))'] }}
-                transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                🪔
-              </motion.div>
-              <div style={{ textAlign: 'center' }}>
-                <div className="eyebrow" style={{ marginBottom: 10 }}>
-                  Morning sequence
-                </div>
-                <h1 className="h1" style={{ fontSize: '2.2rem' }}>
-                  Begin with a clean body
-                  <br />
-                  <span style={{ color: 'var(--gold-bright)' }}>& a quiet mind</span>
-                </h1>
-                <p className="body" style={{ marginTop: 14, maxWidth: 320, marginInline: 'auto' }}>
-                  {sequence.length} prayers · about {sequence.reduce((s, p) => s + p.minutes, 0)}{' '}
-                  minutes. Take your time. There is no rush.
-                </p>
+            <section className="ritual-hero">
+              <div className="diya-mark" aria-hidden="true">
+                <span className="diya-flame" />
+                <span className="diya-bowl" />
               </div>
+              <span className="eyebrow">A quiet beginning</span>
+              <h1>Seven sacred steps.<br /><em>One steady heart.</em></h1>
+              <p>{sequence.length} prayers · about {totalMinutes} minutes · Telugu or Roman script</p>
+            </section>
 
-              <div className="stack" style={{ marginTop: 8 }}>
-                {sequence.map((p, i) => (
-                  <div key={p.id} className="row" style={{ gap: 12, opacity: 0.9 }}>
-                    <span
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 9,
-                        display: 'grid',
-                        placeItems: 'center',
-                        background: 'var(--gold-soft)',
-                        color: 'var(--gold-bright)',
-                        fontSize: 13,
-                        fontWeight: 600,
-                      }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span style={{ fontSize: 15 }}>{p.title}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ol className="ritual-list">
+              {sequence.map((item, index) => (
+                <li key={item.id} className={savedStep === index && practice.state.morningProgress ? 'resume-point' : ''}>
+                  <DeitySeal deity={getDeityMeta(item)} size="sm" />
+                  <span><strong>{item.title}</strong><small>{item.deity}</small></span>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                </li>
+              ))}
+            </ol>
 
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              onClick={() => setPhase('recite')}
-            >
-              I am ready
-            </button>
+            <footer className="ritual-start-actions">
+              {practice.state.morningProgress && savedStep > 0 && (
+                <button type="button" className="btn btn-ghost btn-block" onClick={() => begin(false)}>
+                  Start again
+                </button>
+              )}
+              <button type="button" className="btn btn-primary btn-block" onClick={() => begin(Boolean(practice.state.morningProgress))}>
+                {practice.state.morningProgress && savedStep > 0
+                  ? `Continue from prayer ${savedStep + 1}`
+                  : 'Begin morning prayers'}
+              </button>
+            </footer>
           </motion.div>
         )}
 
         {phase === 'recite' && prayer && (
           <motion.div
-            key={`recite-${prayer.id}`}
-            style={{ flex: 1, zIndex: 1, display: 'flex', flexDirection: 'column' }}
-            initial={{ opacity: 0, x: 40 }}
+            key={`ritual-${prayer.id}`}
+            className="ritual-reciting"
+            initial={reduceMotion ? false : { opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -40 }}
-            transition={{ duration: 0.35 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
           >
-            <div style={{ padding: 'calc(12px + var(--safe-top)) 20px 0' }}>
-              <div className="step-dots" style={{ marginBottom: 4 }}>
-                {sequence.map((p, i) => (
-                  <span
-                    key={p.id}
-                    className={`step-dot${i < step ? ' done' : ''}${i === step ? ' current' : ''}`}
-                  />
-                ))}
+            <div className="ritual-progress-header">
+              <div className="ritual-progress-track">
+                <span style={{ width: `${((step + 1) / sequence.length) * 100}%` }} />
               </div>
-              <p className="muted" style={{ textAlign: 'center', marginBottom: 4 }}>
-                Prayer {step + 1} of {sequence.length}
-              </p>
+              <p>Morning ritual · {step + 1} of {sequence.length}</p>
             </div>
-            <div style={{ flex: 1, minHeight: 0 }}>
-              <ReciteScreen
-                prayer={prayer}
-                practice={practice}
-                embedded
-                onBack={onClose}
-                onComplete={handlePrayerComplete}
-                completeLabel={
-                  step < sequence.length - 1 ? 'Next prayer →' : 'Complete morning practice'
-                }
-              />
-            </div>
+            <ReciteScreen
+              prayer={prayer}
+              practice={practice}
+              embedded
+              onBack={() => setConfirmExit(true)}
+              onComplete={handlePrayerComplete}
+              completeLabel={step < sequence.length - 1 ? 'Next prayer' : 'Complete ritual'}
+            />
           </motion.div>
         )}
 
         {phase === 'complete' && (
           <motion.div
             key="complete"
-            className="page page-full stack-lg"
-            style={{ zIndex: 1, textAlign: 'center', justifyContent: 'center' }}
-            initial={{ opacity: 0, scale: 0.96 }}
+            className="page page-full ritual-complete"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
           >
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18 }}>
-              <motion.div
-                style={{ fontSize: 64 }}
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 14 }}
-              >
-                ✨
-              </motion.div>
-              <div className="eyebrow">Morning complete</div>
-              <h1 className="h1" style={{ fontSize: '2.4rem' }}>
-                Om Shanti
-              </h1>
-              <p className="body-lg" style={{ maxWidth: 300, marginInline: 'auto' }}>
-                You have offered today’s prayers. May the rest of the day be steady, kind, and
-                clear.
-              </p>
-              <div className="badge success" style={{ alignSelf: 'center', marginTop: 8 }}>
-                Streak · {practice.streak} day{practice.streak === 1 ? '' : 's'}
-              </div>
-            </div>
-            <button type="button" className="btn btn-primary btn-block" onClick={onFinished}>
-              Return home
-            </button>
+            <div className="completion-rays" aria-hidden="true"><span>ఓం</span></div>
+            <span className="eyebrow">Morning complete</span>
+            <h1 lang="te">శుభోదయం</h1>
+            <h2>A beautiful beginning</h2>
+            <p>May your thoughts be clear, your work honest, and your home peaceful today.</p>
+            <span className="streak-badge">{practice.streak} day gentle rhythm</span>
+            <button type="button" className="btn btn-primary btn-block" onClick={onFinished}>Return home</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {confirmExit && (
+          <motion.div
+            className="sheet-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirmExit(false)}
+          >
+            <motion.section
+              className="bottom-sheet"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="exit-title"
+              initial={reduceMotion ? false : { y: '100%' }}
+              animate={{ y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: '100%' }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <span className="sheet-handle" aria-hidden="true" />
+              <h2 id="exit-title">Pause this ritual?</h2>
+              <p>Your place at prayer {step + 1} will be saved on this device.</p>
+              <button type="button" className="btn btn-primary btn-block" onClick={onClose}>Save & leave</button>
+              <button type="button" className="btn btn-ghost btn-block" onClick={() => setConfirmExit(false)}>Keep praying</button>
+            </motion.section>
           </motion.div>
         )}
       </AnimatePresence>

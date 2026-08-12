@@ -1,15 +1,17 @@
 # Prarthana
 
-A calm, mobile-first **morning prayer companion** for daily devotion after a shower.
+A Telugu-first, mobile-first **daily prayer companion** for calm home devotion.
 
-Built for a Telugu / Kannada household rhythm, with traditional mantras in clear roman script and **full English meanings**. Large type, gentle motion, and a guided 7-step morning sequence.
+Built around a Telugu household rhythm, with traditional text in **Telugu script**, approachable Roman transliteration, and clear original English meanings. Large type, restrained motion, and a guided seven-step morning sequence make it comfortable for parents and everyday use.
 
 ## Features
 
-- **Morning practice** — 7 strong daily prayers (hands prayer → Ganesha → Gayatri → Surya → Mrityunjaya → Venkateswara → peace for all)
-- **Line-by-line recite mode** — large, focused text with optional meaning
-- **Sacred library** — 30+ prayers (protection, healing, devotion, evening, gratitude)
-- **Favorites, streaks & journey** — progress saved on the device
+- **76-prayer sacred library** — Ganesha, Venkateswara, Shiva, Durga, Lakshmi, Hanuman, Rama, Krishna, Saraswati, Subrahmanya, Narasimha, Ayyappa, Navagraha, Surya, Sai, Raghavendra, Dattatreya, Satyanarayana, Padmavati, Tulasi, and daily home rituals
+- **Telugu + Roman reading** — switch script inside supported traditional prayers and enlarge the text for comfortable reading
+- **Guided or full recitation** — focus on one verse at a time or read the complete prayer with meaning and source notes
+- **Resumable morning practice** — 7 familiar daily prayers with a saved place if you pause
+- **Deity-led discovery** — weekday suggestions, popular prayers, search, intention filters, recent prayers, and saved prayers
+- **Private practice journey** — favorites, recitations, streaks, and recent activity remain on the device
 - **Installable PWA** — Add to Home Screen on iPhone or Android for an app-like experience
 
 ## Run locally
@@ -49,4 +51,8 @@ GITHUB_PAGES=true npm run build
 
 ## Design notes
 
-Visual language draws inspiration from the Divine app’s sacred palette (warm plum, temple gold, soft glass cards) while staying simple enough for daily use by parents — big buttons, readable serif for mantras, minimal clutter.
+Visual language uses warm plum, temple gold, deity-specific accents, and lightweight sacred motifs. Interactions are designed for one-handed mobile use, 44–48px touch targets, safe areas, reduced-motion preferences, and long-form prayer reading.
+
+## Content note
+
+Traditional wording and pronunciation can vary by family, region, and lineage. Source traditions are identified in the app, while the short English meanings are original paraphrases written for Prarthana. Longer works, modern devotional songs, and audio should be added only after edition, rights, and pronunciation review.

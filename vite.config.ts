@@ -13,15 +13,30 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Prarthana — Morning Prayers',
+        name: 'Prarthana · Telugu Daily Prayers',
         short_name: 'Prarthana',
-        description: 'A calm daily prayer companion for morning devotion after your shower.',
-        theme_color: '#150E28',
-        background_color: '#150E28',
+        description: 'A Telugu-first daily prayer companion with traditional mantras, meanings, and guided rituals.',
+        theme_color: '#130B1F',
+        background_color: '#130B1F',
         display: 'standalone',
-        orientation: 'portrait',
         start_url: base,
         scope: base,
+        lang: 'en-IN',
+        categories: ['lifestyle', 'education'],
+        shortcuts: [
+          {
+            name: 'Morning ritual',
+            short_name: 'Morning',
+            description: 'Begin the seven-step morning practice',
+            url: `${base}#/morning`,
+          },
+          {
+            name: 'Prayer library',
+            short_name: 'Prayers',
+            description: 'Browse prayers by deity and intention',
+            url: `${base}#/prayers`,
+          },
+        ],
         icons: [
           {
             src: 'favicon.svg',
@@ -33,6 +48,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        navigateFallback: 'index.html',
       },
     }),
   ],

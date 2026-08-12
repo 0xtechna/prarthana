@@ -1,5 +1,6 @@
-import { motion } from 'framer-motion'
-import type { Prayer } from '../data/prayers'
+import { motion, useReducedMotion } from 'framer-motion'
+import { getDeityMeta, type Prayer } from '../data/prayers'
+import DeitySeal from './DeitySeal'
 
 interface PrayerCardProps {
   prayer: Prayer
@@ -7,6 +8,7 @@ interface PrayerCardProps {
   favorite?: boolean
   onOpen: () => void
   onToggleFavorite?: () => void
+  compact?: boolean
 }
 
 export default function PrayerCard({
@@ -15,53 +17,52 @@ export default function PrayerCard({
   favorite,
   onOpen,
   onToggleFavorite,
+  compact,
 }: PrayerCardProps) {
+  const deity = getDeityMeta(prayer)
+  const reduceMotion = useReducedMotion()
+
   return (
     <motion.article
-      className="card"
-      style={{ padding: 16, cursor: 'pointer' }}
-      initial={{ opacity: 0, y: 16 }}
+      className={`prayer-card${compact ? ' compact' : ''}`}
+      initial={reduceMotion || index > 8 ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index * 0.04, 0.35), duration: 0.35 }}
-      whileTap={{ scale: 0.985 }}
-      onClick={onOpen}
+      transition={{ delay: Math.min(index * 0.025, 0.18), duration: 0.3 }}
     >
-      <div className="row-between" style={{ marginBottom: 8 }}>
-        <div>
-          <div className="eyebrow" style={{ marginBottom: 4 }}>
-            {prayer.deity}
-          </div>
-          <h3 className="h3" style={{ fontSize: '1.2rem' }}>
-            {prayer.title}
-          </h3>
-        </div>
-        {onToggleFavorite && (
-          <button
-            type="button"
-            className={`icon-btn${favorite ? ' active' : ''}`}
-            aria-label={favorite ? 'Remove favorite' : 'Add favorite'}
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleFavorite()
-            }}
-          >
-            {favorite ? '★' : '☆'}
-          </button>
-        )}
-      </div>
-      <p className="body" style={{ fontSize: 14, marginBottom: 12 }}>
-        {prayer.why}
-      </p>
-      <div className="row-between">
-        <div className="benefit-pills">
-          {prayer.benefits.slice(0, 2).map((b) => (
-            <span key={b} className="benefit-pill">
-              {b}
-            </span>
-          ))}
-        </div>
-        <span className="muted">{prayer.minutes} min</span>
-      </div>
+      <button type="button" className="prayer-card-main" onClick={onOpen}>
+        <DeitySeal deity={deity} size={compact ? 'sm' : 'md'} />
+        <span className="prayer-card-copy">
+          <span className="prayer-card-kicker">
+            {prayer.teluguTitle ?? deity.telugu}
+          </span>
+          <span className="prayer-card-title">{prayer.title}</span>
+          {!compact && <span className="prayer-card-why">{prayer.why}</span>}
+          <span className="prayer-card-meta">
+            <span>{prayer.kind ?? (prayer.source ? 'Traditional' : 'Reflection')}</span>
+            <span aria-hidden="true">·</span>
+            <span>{prayer.minutes} min</span>
+            {prayer.teluguLines && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span lang="te">తెలుగు</span>
+              </>
+            )}
+          </span>
+        </span>
+        <span className="card-chevron" aria-hidden="true">›</span>
+      </button>
+
+      {onToggleFavorite && (
+        <button
+          type="button"
+          className={`save-button${favorite ? ' active' : ''}`}
+          aria-label={favorite ? `Remove ${prayer.title} from saved prayers` : `Save ${prayer.title}`}
+          aria-pressed={favorite}
+          onClick={onToggleFavorite}
+        >
+          <span aria-hidden="true">{favorite ? '♥' : '♡'}</span>
+        </button>
+      )}
     </motion.article>
   )
 }

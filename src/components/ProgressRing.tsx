@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 interface ProgressRingProps {
   value: number
   max: number
@@ -6,6 +8,7 @@ interface ProgressRingProps {
 }
 
 export default function ProgressRing({ value, max, label = 'day', size = 88 }: ProgressRingProps) {
+  const gradientId = useId().replaceAll(':', '')
   const stroke = 6
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -13,8 +16,13 @@ export default function ProgressRing({ value, max, label = 'day', size = 88 }: P
   const offset = c * (1 - pct)
 
   return (
-    <div className="ring-wrap" style={{ width: size, height: size }}>
-      <svg width={size} height={size}>
+    <div
+      className="ring-wrap"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`${value} ${label}${value === 1 ? '' : 's'}`}
+    >
+      <svg width={size} height={size} aria-hidden="true">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -28,7 +36,7 @@ export default function ProgressRing({ value, max, label = 'day', size = 88 }: P
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="url(#goldGrad)"
+          stroke={`url(#${gradientId})`}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -36,7 +44,7 @@ export default function ProgressRing({ value, max, label = 'day', size = 88 }: P
           style={{ transition: 'stroke-dashoffset 0.6s ease' }}
         />
         <defs>
-          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FFD700" />
             <stop offset="100%" stopColor="#E8A820" />
           </linearGradient>

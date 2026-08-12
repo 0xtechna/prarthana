@@ -1,53 +1,21 @@
-import { motion } from 'framer-motion'
-
-const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
-  id: i,
-  left: `${8 + ((i * 17) % 84)}%`,
-  top: `${10 + ((i * 23) % 75)}%`,
-  size: 2 + (i % 3),
-  delay: i * 0.35,
-  duration: 5 + (i % 5),
+const PARTICLES = Array.from({ length: 6 }, (_, index) => ({
+  id: index,
+  left: `${12 + ((index * 23) % 78)}%`,
+  top: `${14 + ((index * 29) % 70)}%`,
+  delay: `${index * -1.7}s`,
 }))
 
 export default function Ambient() {
   return (
-    <div className="ambient" aria-hidden>
-      <motion.div
-        className="orb orb-1"
-        animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="orb orb-2"
-        animate={{ scale: [1.1, 0.95, 1.1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="orb orb-3"
-        animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.4, 0.2] }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      {PARTICLES.map((p) => (
-        <motion.span
-          key={p.id}
+    <div className="ambient" aria-hidden="true">
+      <div className="temple-halo" />
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      {PARTICLES.map((particle) => (
+        <span
+          key={particle.id}
           className="particle"
-          style={{
-            left: p.left,
-            top: p.top,
-            width: p.size,
-            height: p.size,
-          }}
-          animate={{
-            y: [0, -18, 0],
-            opacity: [0.15, 0.9, 0.15],
-            scale: [0.8, 1.2, 0.8],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
+          style={{ left: particle.left, top: particle.top, animationDelay: particle.delay }}
         />
       ))}
     </div>
