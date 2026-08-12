@@ -38,7 +38,7 @@ const DEFAULT_STATE: PracticeState = {
   morningProgress: null,
   preferences: {
     script: 'telugu',
-    mode: 'guided',
+    mode: 'full',
     fontScale: 1,
   },
 }
@@ -80,7 +80,9 @@ function load(): PracticeState {
           : null,
       preferences: {
         script: preferences.script === 'roman' ? 'roman' : 'telugu',
-        mode: preferences.mode === 'full' ? 'full' : 'guided',
+        // Continuous reading is the default mobile experience. Keep the
+        // field for backwards compatibility with older saved state.
+        mode: 'full',
         fontScale:
           typeof preferences.fontScale === 'number'
             ? Math.min(1.35, Math.max(0.9, preferences.fontScale))

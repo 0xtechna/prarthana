@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { getDeityMeta, type Prayer } from '../data/prayers'
-import type { PracticeApi, ReadingMode, ScriptPreference } from '../hooks/usePractice'
+import type { PracticeApi, ScriptPreference } from '../hooks/usePractice'
 import DeitySeal from '../components/DeitySeal'
 
 interface ReciteScreenProps {
@@ -25,7 +25,6 @@ export default function ReciteScreen({
   onComplete,
   completeLabel = 'Done',
 }: ReciteScreenProps) {
-  const [lineIndex, setLineIndex] = useState(0)
   const [showMeaning, setShowMeaning] = useState(false)
   const [finished, setFinished] = useState(false)
   const [fullScrollProgress, setFullScrollProgress] = useState(0)
@@ -42,7 +41,6 @@ export default function ReciteScreen({
   )
 
   useEffect(() => {
-    setLineIndex(0)
     setShowMeaning(false)
     setFinished(false)
     setFullScrollProgress(0)
@@ -60,8 +58,7 @@ export default function ReciteScreen({
     return () => window.cancelAnimationFrame(frame)
   }, [preferences.mode, activeScript, prayer.id])
 
-  const total = lines.length
-  const progress = finished ? 1 : preferences.mode === 'full' ? fullScrollProgress : (lineIndex + 1) / total
+  const progress = finished ? 1 : fullScrollProgress
 
   const finish = () => {
     if (!recordedRef.current) {
@@ -72,32 +69,8 @@ export default function ReciteScreen({
     vibrate()
   }
 
-  const next = () => {
-    if (lineIndex < total - 1) {
-      setLineIndex((index) => index + 1)
-      vibrate()
-      return
-    }
-    finish()
-  }
-
-  const previous = () => {
-    if (finished) {
-      setFinished(false)
-      return
-    }
-    setLineIndex((index) => Math.max(0, index - 1))
-    vibrate()
-  }
-
-  const setMode = (mode: ReadingMode) => {
-    practice.updatePreferences({ mode })
-    setFinished(false)
-  }
-
   const setScript = (script: ScriptPreference) => {
     practice.updatePreferences({ script })
-    setLineIndex(0)
   }
 
   return (
@@ -184,25 +157,6 @@ export default function ReciteScreen({
         </div>
       </div>
 
-      <div className="segmented-control recite-mode" aria-label="Reading mode">
-        <button
-          type="button"
-          className={preferences.mode === 'guided' ? 'active' : ''}
-          aria-pressed={preferences.mode === 'guided'}
-          onClick={() => setMode('guided')}
-        >
-          One verse
-        </button>
-        <button
-          type="button"
-          className={preferences.mode === 'full' ? 'active' : ''}
-          aria-pressed={preferences.mode === 'full'}
-          onClick={() => setMode('full')}
-        >
-          Full prayer
-        </button>
-      </div>
-
       <main className="recite-content" style={{ '--prayer-scale': preferences.fontScale } as CSSProperties}>
         <AnimatePresence mode="wait" initial={false}>
           {finished ? (
@@ -216,20 +170,6 @@ export default function ReciteScreen({
               <span className="eyebrow">Prayer complete</span>
               <h2>{activeScript === 'telugu' && prayer.teluguTitle ? prayer.teluguTitle : 'Om Shanti'}</h2>
               <p>{prayer.why}</p>
-            </motion.section>
-          ) : preferences.mode === 'guided' ? (
-            <motion.section
-              key={`${prayer.id}-${activeScript}-${lineIndex}`}
-              className="guided-verse"
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-              transition={{ duration: 0.24 }}
-              lang={activeScript === 'telugu' ? 'te' : 'sa-Latn'}
-            >
-              <span className="verse-number">{String(lineIndex + 1).padStart(2, '0')}</span>
-              <p aria-live="polite">{lines[lineIndex]}</p>
-              <span className="verse-count">Verse {lineIndex + 1} of {total}</span>
             </motion.section>
           ) : (
             <motion.ol
@@ -279,22 +219,12 @@ export default function ReciteScreen({
       </section>
 
       <footer className="recite-actions">
-        {!finished && preferences.mode === 'guided' && (
-          <>
-            <button type="button" className="btn btn-ghost" onClick={previous} disabled={lineIndex === 0}>
-              Previous
-            </button>
-            <button type="button" className="btn btn-primary" onClick={next}>
-              {lineIndex < total - 1 ? 'Next verse' : 'Complete'}
-            </button>
-          </>
-        )}
-        {!finished && preferences.mode === 'full' && (
+        {!finished && (
           <button type="button" className="btn btn-primary btn-block" onClick={finish}>Complete prayer</button>
         )}
         {finished && (
           <>
-            <button type="button" className="btn btn-ghost" onClick={previous}>Read again</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setFinished(false)}>Read again</button>
             <button
               type="button"
               className="btn btn-primary"
